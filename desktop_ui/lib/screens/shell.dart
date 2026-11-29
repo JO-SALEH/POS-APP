@@ -149,7 +149,7 @@ class _PageHost extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
         tween: Tween<double>(begin: 0, end: active ? 1 : 0),
-        duration: const Duration(milliseconds: active ? 340 : 1),
+        duration: Duration(milliseconds: active ? 340 : 1),
         curve: Curves.easeOutCubic,
         builder: (_, v, c) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, (1 - v) * 14), child: c)),
         child: child,
