@@ -18,6 +18,12 @@ perms = [
     '<uses-permission android:name="android.permission.INTERNET"/>',
     '<uses-permission android:name="android.permission.CAMERA"/>',
     '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>',   # Android 13+: "new purchase order" notification
+    # Bluetooth LE discovery of the PC (scan only; 'neverForLocation' = no location permission needed on Android 12+)
+    '<uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation"/>',
+    '<uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>',
+    '<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>',
+    '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30"/>',
+    '<uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>',
     '<uses-feature android:name="android.hardware.camera" android:required="false"/>',
     '<uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>',
 ]

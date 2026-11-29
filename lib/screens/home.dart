@@ -5,6 +5,7 @@ import '../theme.dart';
 import 'dashboard.dart';
 import '../services.dart';
 import 'products.dart';
+import 'po_new.dart';
 import 'sales.dart';
 import 'sell.dart';
 import 'settings.dart';
@@ -37,6 +38,7 @@ class _HomeShellState extends State<HomeShell> {
       const SellScreen(),
       if (mgr) const ProductsScreen(),
       const SalesScreen(),
+      if (mgr) const PoNewScreen(),
       if (mgr) const DashboardScreen(),
       const SettingsScreen(),
     ];
@@ -44,6 +46,7 @@ class _HomeShellState extends State<HomeShell> {
       (Icons.point_of_sale, tr('nav_sell')),
       if (mgr) (Icons.inventory_2_outlined, tr('nav_products')),
       (Icons.receipt_long_outlined, tr('nav_sales')),
+      if (mgr) (Icons.local_shipping_outlined, tr('nav_po')),
       if (mgr) (Icons.insights_outlined, tr('nav_today')),
       (Icons.settings_outlined, tr('nav_settings')),
     ];

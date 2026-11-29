@@ -1,7 +1,7 @@
 name: jo_pos_mobile
 description: JØ PHARMA MOBILE - offline pharmacy point of sale, the mobile companion of JØ PHARMA.
 publish_to: 'none'
-version: 2.2.1+5
+version: 2.3.0+6
 
 environment:
   sdk: '>=3.7.0 <4.0.0'
@@ -18,6 +18,8 @@ dependencies:
   crypto: ^3.0.3
   path_provider: ^2.1.3
   url_launcher: ^6.3.1
+  flutter_blue_plus: ^1.35.5   # Bluetooth LE: ONLY to discover the PC (its address is in the beacon); all data goes over Wi-Fi / cable
+  workmanager: ^0.9.0+3   # background rounds while the app is closed (no cloud): invoices, queued purchase orders, PC orders
   flutter_local_notifications: 18.0.1   # "new purchase order" notification (needs core-library desugaring: tools/patch_android.py adds it)
 
 dev_dependencies:
