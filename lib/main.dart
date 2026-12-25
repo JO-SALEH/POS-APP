@@ -1,12 +1,16 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'db.dart';
 import 'i18n.dart';
+import 'background.dart';
 import 'lan.dart';
+import 'po.dart';
 import 'orders.dart';
 import 'screens/home.dart';
 import 'screens/login.dart';
 import 'screens/orders.dart';
+import 'screens/po_new.dart';
 import 'services.dart';
 import 'theme.dart';
 
@@ -26,9 +30,12 @@ Future<void> main() async {
   await app.init();
   await Orders.load(); // purchase orders already on the phone
   Orders.onOpen = () => navKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => const OrdersScreen()));
+  Po.onOpen = () => navKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: PoNewScreen()))));
+  await Po.load();
   await Notifier.init(); // the "new purchase order" notification (never throws)
   runApp(const JoApp());
-  Lan.startAuto(); // quiet background sync with the PC (only when paired)
+  Lan.startAuto(); // quiet sync with the PC while the app is open (only when paired)
+  unawaited(Background.init()); // ... and every ~15 min while it is closed (Android WorkManager, no cloud)
   if (Notifier.launchedByNotification) WidgetsBinding.instance.addPostFrameCallback((_) => Orders.open());
 }
 

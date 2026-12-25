@@ -4,6 +4,8 @@ import 'scan.dart';
 import '../db.dart';
 import '../i18n.dart';
 import '../importer.dart';
+import '../background.dart';
+import '../discovery.dart';
 import '../lan.dart';
 import '../orders.dart';
 import 'import_flow.dart';
@@ -84,8 +86,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
-  Future<void> _manual() async {
-    final addr = TextEditingController();
+  Future<void> _manual([String initial = '']) async {
+    final addr = TextEditingController(text: initial);
     final code = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
@@ -112,6 +114,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (p == null) return toast(context, tr('lan_bad_input'));
     await _run(() async {
       final name = await Lan.pair(p);
+      if (mounted) toast(context, tr('lan_paired_ok', [name]));
+      unawaited(Lan.tick());
+    });
+  }
+
+  /// "Search for the PC": UDP broadcast, then Bluetooth.  Pick the PC; when the key is already known the phone pairs at once.
+  Future<void> _discover() async {
+    List<FoundPc> found = const [];
+    await _run(() async => found = await Lan.discover());
+    if (!mounted) return;
+    if (found.isEmpty) return toast(context, tr('lan_discover_none'));
+    final pick = await showDialog<FoundPc>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        backgroundColor: JC.surface2,
+        title: Text(tr('lan_discover_title'), style: const TextStyle(color: JC.gold, fontWeight: FontWeight.bold)),
+        children: [
+          for (final f in found)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, f),
+              child: Text('${f.name}  (${f.ip}:${f.port})', style: const TextStyle(color: JC.silver, fontSize: 15)),
+            ),
+        ],
+      ),
+    );
+    if (pick == null || !mounted) return;
+    final old = await Lan.load();
+    if (old == null) return _manual('${pick.ip}:${pick.port}');
+    await _run(() async {
+      final name = await Lan.pair(Pairing(pick.ip, pick.port, old.token));
       if (mounted) toast(context, tr('lan_paired_ok', [name]));
       unawaited(Lan.tick());
     });
@@ -185,7 +217,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _gap(),
           SizedBox(width: double.infinity, child: GoldButton(label: tr('lan_scan'), icon: Icons.qr_code_scanner, onPressed: _busy ? null : _scanQr)),
           _gap(),
-          SizedBox(width: double.infinity, child: GhostButton(label: tr('lan_manual'), icon: Icons.keyboard, onPressed: _busy ? null : _manual)),
+          SizedBox(width: double.infinity, child: GhostButton(label: tr('lan_discover'), icon: Icons.radar, onPressed: _busy ? null : _discover)),
+          _gap(),
+          SizedBox(width: double.infinity, child: GhostButton(label: tr('lan_manual'), icon: Icons.keyboard, onPressed: _busy ? null : () => _manual())),
+          _gap(),
+          const _BgSwitches(),
           if (st.paired) ...[
             _gap(),
             Row(children: [
@@ -391,4 +427,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const SizedBox(height: 12),
     ]);
   }
+}
+
+
+/// Background checks (about every 15 min while the app is closed) and Bluetooth discovery: both on by default, both can be switched off.
+class _BgSwitches extends StatefulWidget {
+  const _BgSwitches();
+  @override
+  State<_BgSwitches> createState() => _BgSwitchesState();
+}
+
+class _BgSwitchesState extends State<_BgSwitches> {
+  bool _bg = true;
+  bool _ble = true;
+
+  @override
+  void initState() {
+    super.initState();
+    () async {
+      final b = await Db.getSetting('bg_on', '1') == '1';
+      final l = await Db.getSetting('ble_discovery', '1') == '1';
+      if (mounted) setState(() {
+            _bg = b;
+            _ble = l;
+          });
+    }();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          activeColor: JC.gold,
+          title: Text(tr('bg_switch'), style: const TextStyle(color: JC.silver, fontSize: 14)),
+          subtitle: Text(tr('bg_switch_hint'), style: const TextStyle(color: JC.muted, fontSize: 12)),
+          value: _bg,
+          onChanged: (v) async {
+            setState(() => _bg = v);
+            await Db.setSetting('bg_on', v ? '1' : '0');
+            v ? await Background.enable() : await Background.disable();
+          },
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          activeColor: JC.gold,
+          title: Text(tr('ble_switch'), style: const TextStyle(color: JC.silver, fontSize: 14)),
+          subtitle: Text(tr('ble_switch_hint'), style: const TextStyle(color: JC.muted, fontSize: 12)),
+          value: _ble,
+          onChanged: (v) async {
+            setState(() => _ble = v);
+            await Db.setSetting('ble_discovery', v ? '1' : '0');
+          },
+        ),
+      ]);
 }

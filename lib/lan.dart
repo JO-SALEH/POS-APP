@@ -9,6 +9,9 @@ import 'db.dart';
 import 'i18n.dart';
 import 'importer.dart';
 import 'orders.dart';
+import 'ble.dart';
+import 'discovery.dart';
+import 'po.dart';
 
 /// Shown to the user as is (already translated).
 class LanException implements Exception {
@@ -334,6 +337,10 @@ class Lan {
   /// The PC got another address from the router: look for it on the phone's own Wi-Fi network (same port + same code).
   static Future<Pairing?> findDesktop(Pairing p) async {
     _lastScan = DateTime.now();
+    // 1) the PC answers a UDP broadcast on every network the phone is on (Wi-Fi, the PC's hotspot, the phone's hotspot, a cable tether)
+    // 2) Bluetooth LE beacon (discovery only; needs the app in front and the user's permission) 3) the /24 scan below as the last resort
+    final fromAir = await _byBroadcast(p);
+    if (fromAir != null) return fromAir;
     final prefixes = <String>{};
     final own = <String>{};
     try {
@@ -363,6 +370,32 @@ class Lan {
       }
     }
     return null;
+  }
+
+  static Future<Pairing?> _byBroadcast(Pairing p) async {
+    final found = <FoundPc>[...await Discovery.udp()];
+    if (found.isEmpty && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed && await Db.getSetting('ble_discovery', '1') == '1') {
+      found.addAll(await Ble.scan());
+    }
+    for (final f in found) {
+      final cand = Pairing(f.ip, f.port, p.token);
+      final ok = await _probe(cand);
+      if (ok != null) {
+        try {
+          _name = await ping(cand);
+        } catch (_) {}
+        await _save(cand, name: _name);
+        return cand;
+      }
+    }
+    return null;
+  }
+
+  /// For the settings screen: every PC that answers right now (UDP, then Bluetooth), to pick one instead of typing an address.
+  static Future<List<FoundPc>> discover() async {
+    final u = await Discovery.udp();
+    if (u.isNotEmpty) return u;
+    return Ble.scan();
   }
 
   static bool _isPrivate(String ip) {
@@ -455,6 +488,9 @@ class Lan {
       try {
         await Orders.poll(); // purchase orders the PC handed over (download + notification)
       } catch (_) {} // never blocks invoices
+      try {
+        await Po.flush(); // purchase orders made on the phone while the PC was away
+      } catch (_) {}
       await _publish(online: true);
     } on LanException catch (e) {
       await _publish(online: false, error: e.message);

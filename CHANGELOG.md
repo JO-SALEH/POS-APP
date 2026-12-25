@@ -4,6 +4,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow
 
 ## [Unreleased]
 
+## [2.3.0] — 2026-11-29
+
+Needs the matching PC program (JØ PHARMA v8).
+
+### Added
+- **Purchase orders created on the phone** (new *Orders* tab, managers): the PC's smart suggestions per supplier (editable quantities, tick / untick), products added by search, notes, and the way to send it: WhatsApp, e-mail, the supplier's own system (API) or a PDF kept on the PC. The PC adds the supplier's account / customer code, payment & delivery terms and the supplier's own item codes, so the phone sends only barcodes and quantities. The API key never leaves the PC.
+- **Offline orders**: when the PC is not reachable the order waits in a queue on the phone and goes out by itself; every order has a status history (waiting / open / sent / failed).
+- **Finding the PC on any network**: a UDP "who is there?" broadcast (home Wi-Fi, the PC's hotspot, the phone's hotspot, a cable tether), then Bluetooth LE (discovery only, the data stays on Wi-Fi / cable), then the old subnet scan. New *Search for the PC* button; Bluetooth can be switched off.
+- **Background checks** (Android WorkManager, about every 15 min, no cloud): unsent invoices / returns / queued purchase orders are sent and orders handed over by the PC are downloaded with the usual notification, even if the app is closed. Can be switched off.
+- Notifications for order results ("sent", "ready to open", "not sent").
+- Android: Bluetooth scan permission (no location needed on Android 12+).
+
 ## [2.2.1] — 2026-11-22
 
 ### Fixed

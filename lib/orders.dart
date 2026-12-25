@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'i18n.dart';
 import 'lan.dart';
+import 'po.dart';
 import 'services.dart';
 
 /// A purchase order the PC handed to this phone (a PDF that was downloaded and kept inside the app).
@@ -267,7 +268,7 @@ class Notifier {
     try {
       await _plugin.initialize(
         const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
-        onDidReceiveNotificationResponse: (_) => Orders.open(),
+        onDidReceiveNotificationResponse: (r) => r.payload == 'po' ? Po.open() : Orders.open(),
       );
       final d = await _plugin.getNotificationAppLaunchDetails();
       launchedByNotification = d?.didNotificationLaunchApp ?? false;
@@ -283,7 +284,7 @@ class Notifier {
     } catch (_) {}
   }
 
-  static Future<void> show(int id, String title, String body) async {
+  static Future<void> show(int id, String title, String body, {String payload = 'orders'}) async {
     await init();
     if (!_ready) return;
     try {
@@ -300,7 +301,7 @@ class Notifier {
             priority: Priority.high,
           ),
         ),
-        payload: 'orders',
+        payload: payload,
       );
     } catch (_) {}
   }
